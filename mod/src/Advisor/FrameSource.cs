@@ -204,11 +204,33 @@ public sealed class FrameSource
             Encoder.Options.KnownDrawPositions = false;
             d.Episode?.DrawKnowledge.Clear();
         }
+        ApplyView(d);
         using (PreviewCloneGuard.Enter(d))
         {
             Encoder.EncodeDecision(d, episodeId, stepId, autoSteps);
         }
         return Encoder.Payload.ToArray();
+    }
+
+    /// <summary>
+    /// Solo run: TEAM view (view mode 0), exactly as in training, so solo frames stay byte-identical to before.
+    /// Multiplayer run: SEAT view (view mode 1) of the acting seat, i.e. the local player. The frame then holds only what
+    /// this player can see: the teammates' hands, draw / discard / exhaust piles and seat-private previews are left out
+    /// (fair play), while their public state (character, HP, block, gold, powers, relics, potions) is still encoded per seat.
+    /// </summary>
+    private void ApplyView(Decision d)
+    {
+        int nSeats = d.Episode?.Run?.Players.Count ?? 1;
+        if (nSeats > 1 && d.ActingSeat >= 0)
+        {
+            Encoder.Options.ViewMode = 1;
+            Encoder.Options.ViewSeat = d.ActingSeat;
+        }
+        else
+        {
+            Encoder.Options.ViewMode = 0;
+            Encoder.Options.ViewSeat = -1;
+        }
     }
 
     /// <summary>A content hash of a frame without the words that change between identical states (episode, step, auto steps, host time).</summary>

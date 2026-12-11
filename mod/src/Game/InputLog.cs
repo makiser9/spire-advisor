@@ -117,7 +117,28 @@ public static class InputLog
         }
     }
 
-    private static void PreMapVote(MapCoord coord) => Add(Verb.Travel, null, null, coord.row * 64 + coord.col);
+    private static void PreMapVote(MapCoord coord)
+    {
+        Add(Verb.Travel, null, null, coord.row * 64 + coord.col);
+        RunState? run = RunManager.Instance?.DebugOnlyGetState();
+        if (run != null)
+        {
+            s_mapVoteRun = run;
+            s_mapVoteAct = run.CurrentActIndex;
+            s_mapVoteVisited = run.VisitedMapCoords.Count;
+        }
+    }
+
+    private static RunState? s_mapVoteRun;
+    private static int s_mapVoteAct = -1;
+    private static int s_mapVoteVisited = -1;
+
+    /// <summary>
+    /// Multiplayer map: the local player has already cast a map vote from the current location (same run, act and number
+    /// of visited points), so the map is waiting for the teammates' votes and there is nothing left to ask.
+    /// </summary>
+    public static bool HasVotedMapHere(RunState run) =>
+        ReferenceEquals(s_mapVoteRun, run) && s_mapVoteAct == run.CurrentActIndex && s_mapVoteVisited == run.VisitedMapCoords.Count;
 
     private static void PreEventOption(int index) => Add(Verb.ChooseOption, typeof(MegaCrit.Sts2.Core.Events.EventOption), null, index);
 
@@ -130,9 +151,9 @@ public static class InputLog
             return;
         }
         RunState? run = RunManager.Instance?.DebugOnlyGetState();
-        if (run != null && run.Players.Count == 1)
+        Player? player = Seats.LocalPlayer(run);
+        if (run != null && player != null)
         {
-            Player player = run.Players[0];
             if (entry is MerchantPotionEntry pe
                 && (pe.Model == null || !player.HasOpenPotionSlots || !Hook.ShouldProcurePotion(run, player.Creature.CombatState, pe.Model, player)))
             {
@@ -153,7 +174,8 @@ public static class InputLog
             return;
         }
         RunState? run = RunManager.Instance?.DebugOnlyGetState();
-        if (run != null && run.Players.Count == 1 && !RoomDecisions.IsTakeEffective(reward, run.Players[0], run))
+        Player? me = Seats.LocalPlayer(run);
+        if (run != null && me != null && !RoomDecisions.IsTakeEffective(reward, me, run))
         {
             return;
         }

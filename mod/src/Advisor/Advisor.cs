@@ -305,6 +305,7 @@ public sealed class AdvisorLoop : IDisposable
             return false;
         }
         RunState? state = rm.DebugOnlyGetState();
+        // The native top-bar win-rate label is injected into the solo top bar only; multiplayer runs show it in the HUD.
         return state != null && state.Players.Count == 1;
     }
 
@@ -496,9 +497,10 @@ public sealed class AdvisorLoop : IDisposable
         try
         {
             RunState? run = RunManager.Instance?.DebugOnlyGetState();
-            if (run != null && run.Players.Count == 1 && run.Players[0]?.Character?.Id != null)
+            var me = Seats.LocalPlayer(run);
+            if (me?.Character?.Id != null)
             {
-                return Labels.NormalizeCharacterId(run.Players[0].Character.Id.Entry);
+                return Labels.NormalizeCharacterId(me.Character.Id.Entry);
             }
         }
         catch { }
@@ -519,7 +521,7 @@ public sealed class AdvisorLoop : IDisposable
                 return GameMode.None;
             }
             RunState? run = rm.DebugOnlyGetState();
-            if (run != null && run.Players.Count == 1)
+            if (run != null && run.Players.Count >= 1)
             {
                 return run.GameMode;
             }
@@ -1789,9 +1791,12 @@ public sealed class AdvisorLoop : IDisposable
         bool zh = Labels.Chinese;
         RunState? run = d.Episode?.Run;
         string floor = run == null ? "" : (zh ? $" · 第{run.CurrentActIndex + 1}幕 {run.TotalFloor}层" : $" · act {run.CurrentActIndex + 1} floor {run.TotalFloor}");
+        // Multiplayer: which position (seat) this machine's player is, e.g. " · 多人 · 你在 2号位 储君（共 3 人）".
+        floor += Seats.HudLine(run, d.ActingSeat);
         if (d.Context is CombatContext cc && cc.State != null)
         {
-            var pcs = run?.Players[0].PlayerCombatState;
+            int seat = run != null && d.ActingSeat >= 0 && d.ActingSeat < run.Players.Count ? d.ActingSeat : 0;
+            var pcs = run?.Players[seat].PlayerCombatState;
             return floor + (zh ? $" · 回合 {cc.State.RoundNumber}" : $" · turn {cc.State.RoundNumber}") + (pcs != null ? (zh ? $" · 能量 {pcs.Energy}" : $" · energy {pcs.Energy}") : "");
         }
         if (d.Context is CardSelectContext sc)
@@ -1818,6 +1823,10 @@ public sealed class AdvisorLoop : IDisposable
         "selection screen opening" => "选择界面打开中",
         "reviving" => "复活中",
         "game over" => "对局结束",
+        "ReadyToEndTurn" => "已结束回合 · 等待队友",
+        "local seat" => "多人对局 · 识别本机号位中",
+        "prompt of another player" => "队友选择中",
+        "waiting for teammates' map votes" => "已投票 · 等待队友选路线",
         _ => note,
     };
 }

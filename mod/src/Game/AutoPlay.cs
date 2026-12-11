@@ -83,6 +83,12 @@ public sealed class AutoPlay
     private GameMode _lastRunGameMode = GameMode.None;
     private bool _lastRunRotatingDread;
 
+    /// <summary>
+    /// The last observed run had teammates. Auto-Restart only starts solo runs from the main menu, so it stays idle
+    /// after a multiplayer run (the next co-op run is started from the lobby by the players).
+    /// </summary>
+    private bool _lastRunWasMultiplayer;
+
     // Hover-tooltip hygiene during auto-play (never hijacks OS mouse cursor)
     private bool _hasMousePos;
     private Vector2 _lastMousePos;
@@ -161,9 +167,11 @@ public sealed class AutoPlay
         // Always remember the player's actual mode, character, ascension & rotating Dread flag even before F10 Auto-Play
         // is turned on, so Auto-Restart ("AUTO" / -1) seamlessly continues the same mode, character & ascension after game over.
         RunState? observedRun = RunManager.Instance.DebugOnlyGetState();
-        if (observedRun != null && observedRun.Players.Count > 0)
+        var observedMe = Seats.LocalPlayer(observedRun);
+        if (observedRun != null && observedMe != null)
         {
-            string? entry = observedRun.Players[0].Character?.Id.Entry;
+            _lastRunWasMultiplayer = Seats.IsMultiplayer(observedRun);
+            string? entry = observedMe.Character?.Id.Entry;
             if (!string.IsNullOrWhiteSpace(entry))
             {
                 _lastRunCharacter = entry.ToUpperInvariant();
@@ -173,7 +181,7 @@ public sealed class AutoPlay
             {
                 _lastRunGameMode = observedRun.GameMode;
             }
-            _lastRunRotatingDread = observedRun.Players[0].ExtraFields?.IsPlayingRotatingCharacter ?? false;
+            _lastRunRotatingDread = observedMe.ExtraFields?.IsPlayingRotatingCharacter ?? false;
         }
 
         if (!Enabled)
@@ -232,6 +240,13 @@ public sealed class AutoPlay
             {
                 return;
             }
+            if (Seats.IsMultiplayer(run))
+            {
+                // Never leave a co-op game over screen or start a solo run on the teammates' behalf.
+                _handledGameOverRun = run;
+                Log.Info("autoplay: multiplayer game over, auto-restart skipped");
+                return;
+            }
             if (_gameOverSeenMs < 0)
             {
                 _gameOverSeenMs = nowMs;
@@ -259,7 +274,7 @@ public sealed class AutoPlay
                 && mm.IsVisibleInTree()
                 && !(mm.SubmenuStack?.SubmenusOpen ?? false)
                 && NModalContainer.Instance?.OpenModal == null;
-            if (AutoRestart && mainMenuClean && nowMs >= _menuBackoffUntilMs)
+            if (AutoRestart && !_lastRunWasMultiplayer && mainMenuClean && nowMs >= _menuBackoffUntilMs)
             {
                 if (_menuSeenMs < 0)
                 {

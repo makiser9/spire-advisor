@@ -94,6 +94,23 @@ public static class SelectionCapture
         return _open.Count == 0 ? null : _open[_open.Count - 1];
     }
 
+    /// <summary>
+    /// The newest open prompt of <paramref name="player"/>. In a multiplayer run a teammate's selection (raised on this
+    /// client too, but answered on the teammate's machine) must not hide the local player's own screen.
+    /// </summary>
+    public static SelectionPrompt? TopFor(Player player)
+    {
+        Top();
+        for (int i = _open.Count - 1; i >= 0; i--)
+        {
+            if (ReferenceEquals(_open[i].Player, player))
+            {
+                return _open[i];
+            }
+        }
+        return null;
+    }
+
     public static void Clear() => _open.Clear();
 
     /// <summary>Drops prompts belonging to another run (or all prompts when <paramref name="run"/> is null) without discarding an already-open prompt of the new run.</summary>

@@ -244,8 +244,15 @@ public static class Labels
             return "";
         }
         Creature c = a.Target.Creature;
+        var run = d.Episode?.Run;
         if (c.IsPlayer)
         {
+            // Multiplayer: a card or potion aimed at an ally names that teammate's position (seat) and character.
+            int seat = SpireAdvisor.Game.Seats.OfCreature(run, c);
+            if (seat >= 0 && seat != d.ActingSeat && SpireAdvisor.Game.Seats.IsMultiplayer(run))
+            {
+                return T(" -> 队友 ", " -> ally ") + SpireAdvisor.Game.Seats.Describe(run, seat);
+            }
             return T(" -> 自己", " -> self");
         }
         string name = c.Name;
