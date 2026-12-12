@@ -83,6 +83,8 @@ public sealed class Config
     // ---- Watchable Auto-Play (ALL OFF by default; press F10 in-game to toggle) ----
     [JsonPropertyName("autoplay_enabled")] public bool AutoplayEnabled { get; set; } = false;
     [JsonPropertyName("autoplay_auto_restart")] public bool AutoplayAutoRestart { get; set; } = false;
+    /// <summary>Multiplayer map: wait for every teammate's vote, then go with the most-voted point.</summary>
+    [JsonPropertyName("follow_team_map")] public bool FollowTeamMap { get; set; } = false;
     [JsonPropertyName("autoplay_game_mode")] public string AutoplayGameMode { get; set; } = "AUTO";
     [JsonPropertyName("autoplay_character")] public string AutoplayCharacter { get; set; } = "AUTO";
     [JsonPropertyName("autoplay_ascension")] public int AutoplayAscension { get; set; } = -1;
@@ -283,6 +285,7 @@ public sealed class Config
         AssistClickEnabled = d.AssistClickEnabled;
         ShowTopbarWinrate = d.ShowTopbarWinrate;
         AutoplayAutoRestart = d.AutoplayAutoRestart;
+        FollowTeamMap = d.FollowTeamMap;
         AutoplayGameMode = d.AutoplayGameMode;
         AutoplayCharacter = d.AutoplayCharacter;
         AutoplayAscension = d.AutoplayAscension;

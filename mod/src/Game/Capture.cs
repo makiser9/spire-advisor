@@ -788,6 +788,9 @@ public static class AsyncActivityTracker
         return _relicObtains.Count > 0;
     }
 
+    /// <summary>In-flight reward selections (multiplayer busy check, <see cref="MpBusy.PendingOr"/>).</summary>
+    public static IReadOnlyList<(Reward Reward, Task Task)> PendingRewardSelects => _rewardSelects;
+
     public static bool HasPendingRewardInSet(RewardsSet set)
     {
         bool pending = false;

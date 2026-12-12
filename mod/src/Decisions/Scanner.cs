@@ -331,7 +331,8 @@ public sealed class Scanner
 
     private static bool Quiet(RunManager rm)
     {
-        return !rm.ActionExecutor.IsRunning && rm.ActionExecutor.CurrentlyRunningAction == null && rm.ActionQueueSet.IsEmpty;
+        bool quiet = !rm.ActionExecutor.IsRunning && rm.ActionExecutor.CurrentlyRunningAction == null && rm.ActionQueueSet.IsEmpty;
+        return MpBusy.QuietOr(quiet, rm);
     }
 
     private bool BuildDecision(RunManager rm, RunState run, Player me, ScanResult r)
@@ -408,14 +409,23 @@ public sealed class Scanner
                 return false;
             }
             r.MapPeek = top is NRewardsScreen mapRw && !rm.RewardsSetSynchronizer.IsRewardsSetCompleted(mapRw._rewardsSet);
-            return RoomDecisions.Map(run, _map, _d, _seat);
+            if (!RoomDecisions.Map(run, _map, _d, _seat))
+            {
+                return false;
+            }
+            if (!r.MapPeek && Seats.IsMultiplayer(run) && !TeamFollow.FilterMap(run, me, _d, out string followNote))
+            {
+                r.Note = followNote;
+                return false;
+            }
+            return true;
         }
 
         if (top is NRewardsScreen rw)
         {
             RewardsSet set = rw._rewardsSet;
             bool completed = rm.RewardsSetSynchronizer.IsRewardsSetCompleted(set);
-            if ((completed && !rw._isTerminal) || !Quiet(rm) || AsyncActivityTracker.HasPendingRewardInSet(set))
+            if ((completed && !rw._isTerminal) || !Quiet(rm) || MpBusy.PendingOr(AsyncActivityTracker.HasPendingRewardInSet(set), set))
             {
                 r.Note = "rewards";
                 return false;

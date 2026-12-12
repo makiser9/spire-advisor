@@ -128,6 +128,7 @@ public sealed class AdvisorLoop : IDisposable
         _root = root;
         _server = server;
         _scanner = new Scanner(frames);
+        TeamFollow.Cfg = cfg;
         _autoPlay = new AutoPlay(cfg);
         RefreshBackgroundGuard();
         _client = new AdvisorClient(cfg.ServerHost, server != null && cfg.AutoManageServer ? server.EffectivePort : cfg.ServerPort);
@@ -1827,6 +1828,7 @@ public sealed class AdvisorLoop : IDisposable
         "local seat" => "多人对局 · 识别本机号位中",
         "prompt of another player" => "队友选择中",
         "waiting for teammates' map votes" => "已投票 · 等待队友选路线",
+        TeamFollow.WaitingNote => "跟随队友 · 等待队友投票",
         _ => note,
     };
 }

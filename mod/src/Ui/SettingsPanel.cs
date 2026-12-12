@@ -338,6 +338,11 @@ public sealed class SettingsPanel : IDisposable
             v => { _cfg.AutoplayAutoRestart = v; NotifyChanged(immediateSave: true); },
             expand: false);
 
+        AddTogglePill(toggleFlow, zh ? "多人跟随队友选路线" : "Follow Teammates' Map Votes",
+            () => _cfg.FollowTeamMap,
+            v => { _cfg.FollowTeamMap = v; Log.Info("follow teammates' map votes -> " + (v ? "ON" : "OFF")); NotifyChanged(immediateSave: true); },
+            expand: false);
+
         AddTogglePill(toggleFlow, zh ? "自动运行时后台保活" : "Background Keep-Alive",
             () => _cfg.BackgroundKeepAlive,
             v => { _cfg.BackgroundKeepAlive = v; NotifyChanged(immediateSave: true); },
